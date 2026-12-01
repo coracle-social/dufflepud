@@ -42,6 +42,12 @@ CARTO_BASEMAP_STYLES = {
 # A tile is immutable for as long as anyone cares, so let the browser keep it.
 TILE_TTL = 7 * 24 * 60 * 60
 
+# A failed lookup may be transient, so it's cached for at most this long.
+MISS_TTL = 5 * 60
+
+# URLs in notes can run long, so they get more room than other strings.
+MAX_URL_LENGTH = 8192
+
 redis_client = redis.from_url(REDIS_URL)
 
 app = Flask(__name__)
@@ -128,7 +134,7 @@ async def zapper_info():
 
 @app.route('/link/preview', methods=['POST'])
 async def link_preview():
-    return await _get_link_preview(get_json('url')) or {}
+    return await _get_link_preview(get_json('url', lambda url: coerce_str(url, MAX_URL_LENGTH))) or {}
 
 
 @app.route('/media/alert', methods=['POST'])
@@ -201,6 +207,9 @@ def err(code, message):
 
 
 def coerce_str(s, max_length=1024):
+    if not isinstance(s, str):
+        raise ValueError("Expected a string")
+
     if len(s) > max_length:
         raise ValueError("Name is too long")
 
@@ -335,8 +344,9 @@ def redis_cache(ns, expiration_time=300):
                 return json.loads(cached_result)
 
             result = await func(key)
+            ttl = min(expiration_time, MISS_TTL) if result is None else expiration_time
 
-            redis_client.setex(cache_key, expiration_time, json.dumps(result))
+            redis_client.setex(cache_key, ttl, json.dumps(result))
 
             return result
         return wrapper
