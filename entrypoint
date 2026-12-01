@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# Runs redis next to the app so the container needs nothing else. Exits when
+# either one exits, and on stop lets the app drain before redis shuts down.
+
+redis-server --bind 127.0.0.1 --dir /data --appendonly yes &
+redis_pid=$!
+
+./start &
+app_pid=$!
+
+trap 'kill -TERM $app_pid 2>/dev/null' TERM INT
+
+wait -n
+status=$?
+
+kill -TERM $app_pid 2>/dev/null
+wait $app_pid
+kill -TERM $redis_pid 2>/dev/null
+wait $redis_pid
+
+exit $status

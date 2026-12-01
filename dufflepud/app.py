@@ -49,7 +49,7 @@ app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 
 logger = logging.getLogger(__name__)
 
-cors = CORS(app, resource={
+cors = CORS(app, resources={
     r"/*": {
         "origins": "*"
     }
