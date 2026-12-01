@@ -10,6 +10,7 @@ from flask import Flask, request, Response
 from flask_cors import CORS
 from werkzeug.exceptions import BadRequest, Unauthorized
 from coincurve import PublicKeyXOnly
+from dufflepud import preview
 
 MAX_CONTENT_LENGTH = env('MAX_CONTENT_LENGTH')
 REDIS_URL = env('REDIS_URL')
@@ -127,13 +128,7 @@ async def zapper_info():
 
 @app.route('/link/preview', methods=['POST'])
 async def link_preview():
-    url = get_json('url')
-    res = req('head', url)
-
-    if (res.headers.get('Content-Type', '') if res else '').startswith('image/'):
-        return {'title': "", 'description': "", 'image': url, 'url': url}
-
-    return await _get_link_preview(url) or {}
+    return await _get_link_preview(get_json('url')) or {}
 
 
 @app.route('/media/alert', methods=['POST'])
@@ -390,12 +385,9 @@ async def _get_zapper_info(lnurl):
     return await req_json_async('get', lnurl)
 
 
-@redis_cache('link_preview')
+@redis_cache('link_preview', expiration_time=60 * 60)
 async def _get_link_preview(url):
-    return await req_json_async('post', 'https://api.linkpreview.net', params={
-        'key': env('LINKPREVIEW_API_KEY'),
-        'q': url,
-    })
+    return await preview.load(url)
 
 @redis_cache('media_alert')
 async def _get_media_alert(url):

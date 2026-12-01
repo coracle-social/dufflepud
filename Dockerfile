@@ -1,6 +1,5 @@
-# Python 3.13.12+ hangs asyncio I/O under gevent's monkey patching, and coincurve
-# has no wheels past 3.13, so 3.12 is the newest runtime that works.
-FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim
+# coincurve has no wheels past Python 3.13.
+FROM ghcr.io/astral-sh/uv:python3.13-trixie-slim
 
 # Redis runs in the same container as the app; see ./entrypoint.
 RUN apt-get update \

@@ -12,7 +12,7 @@ cd dufflepud
 uv sync
 ```
 
-Next, fill out the environment file by running `cp env.template env.local` and adding values for the linkpreview api and database url. If you're running this on a PaaS, you'll want to use their environment settings since env.local is not committed to version control.
+Next, fill out the environment file by running `cp env.template env.local` and filling in its values. If you're running this on a PaaS, you'll want to use their environment settings since env.local is not committed to version control.
 
 Finally, enter `uv run ./start` to start the server.
 
